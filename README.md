@@ -1,81 +1,104 @@
 # app-ui-craft
 
-AIコーディング（Claude Code / Codex / Antigravity など）でアプリ画面を作るときに発生しがちな **「薄グレー背景＋白角丸カード＋パステルピルだらけ＋同じ情報の重複」** を抑え、見やすく引き締まったUIへ整えるための **エージェント用スキル＆ローカル視覚チェックツール** です。
+派手な色・絵文字・余計な情報だらけの **「AIっぽいUI」** を、LLMのセンス任せにせず **プログラムで検出してLLMが直す自動ループ** でスッキリ整えるための、AIエージェント用UI設計スキル＆ローカル視覚診断ツールです。
 
-![改修前 vs 改修後の比較](docs/images/01_before_after_ui.png)
+**Claude Code / Codex / Antigravity** に対応しています。
 
-> ※比較画像は公開用に案件名のみ架空の業務タスクへ差し替えています（構造・配色・計測ロジックは実物と同一）。
+![適用前（スキルなし）vs 適用後（app-ui-craft）の比較](docs/images/01_before_after_ui.png)
+
+> ※同一モデル・同一要件（1280×800 単一HTMLの管理画面）で、スキルなしで生成した画面（左：FAIL）と `app-ui-craft` を適用して自動ループ修正した画面（右：PASS）の比較です。
 
 ---
 
 ## このリポジトリでできること
 
-1. **AIエージェントにUI設計・改修ルールを渡す（`SKILL.md` + `references/`）**
-   - 同じ情報を何箇所も繰り返す過剰表示の削減
-   - 案件一覧・管理画面・設定画面向けの非カードレイアウト設計
-   - 英語環境・Android等で漢字が中華フォント（簡体字）に化ける問題の防止
-   - ボタン・枠・余白・角丸の細部チェック
-2. **スクリーンショット1枚からUIの見づらさをローカル診断する（`scripts/ui_vision_audit.py`）**
-   - `numpy` と `Pillow` だけで動作（OpenCV・SciPy 不要）
-   - GitHub・Stripe・MDN・Tailwind・Linear・GOV.UK・デジタル庁デザインシステムなど **名作UI 21画面（主較正19画面＋参考2画面）** で検証・較正済み
-   - 問題のある箇所を6パネルの診断画像とJSONで出力
+1. **見づらい箇所をプログラムで数値・画像検出し、LLMへ返して自動修正する（`scripts/ui_vision_audit.py`）**
+   - スクリーンショット1枚から **6要素**（レイアウト構造・全体の視認バランス・視線予測・ごちゃつき密度・文字コントラスト・色のバランス）をローカル診断
+   - 診断結果を6パネル画像とJSONで出力し、AIエージェントが合格（PASS）するまで修正を回せる
+   - **依存パッケージは `NumPy` と `Pillow` の2つだけ**（外部API・GPU・特殊な環境構築は不要、手元のPythonだけで完結）
+2. **「AIっぽいUI」のクセを最初から抑える設計ルールを渡す（`SKILL.md` + `references/`）**
+   - 派手な色・絵文字・余計な情報や重複表示の削減
+   - 管理画面・業務ツール・自作アプリ向けの見やすいレイアウト設計
+   - ボタン折り返し・枠線・余白・角丸の細部チェック
+   - 英語環境やAndroid等で漢字が中華フォント（簡体字）に化ける問題の防止
 
-![GitHub実測の6パネル診断シート](docs/images/02_audit_github_vscode.png)
+![6要素からの診断シート例](docs/images/02_audit_github_vscode.png)
+
+![適用前と適用後の日本語字形比較](docs/images/04_cjk_glyph_comparison.png)
 
 ---
 
-## 30秒で導入する
+## 導入と使い方（2通り）
 
-### 1. リポジトリを取得して、お使いのAIエージェントのスキルフォルダに置く
+### 方法 1：`skills` フォルダに置く（30秒）
 
-**macOS / Linux（bash / zsh）**
+#### macOS / Linux（bash / zsh）
 ```bash
 git clone https://github.com/aryakune/app-ui-craft.git
 
-# Claude Code の場合
+# Claude Code
 mkdir -p ~/.claude/skills
 cp -r app-ui-craft ~/.claude/skills/app-ui-craft
 
-# Codex の場合
+# Codex
 mkdir -p ~/.codex/skills
 cp -r app-ui-craft ~/.codex/skills/app-ui-craft
+
+# Antigravity
+mkdir -p ~/.gemini/config/skills
+cp -r app-ui-craft ~/.gemini/config/skills/app-ui-craft
 ```
 
-**Windows（PowerShell）**
+#### Windows（PowerShell）
 ```powershell
 git clone https://github.com/aryakune/app-ui-craft.git
 
-# Claude Code の場合
+# Claude Code
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 Copy-Item -Recurse -Force .\app-ui-craft "$env:USERPROFILE\.claude\skills\app-ui-craft"
 
-# Codex の場合
+# Codex
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.codex\skills" | Out-Null
 Copy-Item -Recurse -Force .\app-ui-craft "$env:USERPROFILE\.codex\skills\app-ui-craft"
+
+# Antigravity
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\skills" | Out-Null
+Copy-Item -Recurse -Force .\app-ui-craft "$env:USERPROFILE\.gemini\config\skills\app-ui-craft"
 ```
 
-### 2. 視覚診断スクリプトの依存パッケージを入れる（任意・これだけ）
-```bash
-pip install -r app-ui-craft/requirements.txt
-```
-※ `numpy` と `Pillow` のみです。
-
----
-
-## 使い方
-
-### A. AIエージェントから使う（普段の使い方）
-UIの新規作成や既存画面の改修を頼むときに、プロンプトへ一言添えるだけです。
+配置後は、普段のプロンプトに一言添えるだけです。
 
 ```text
 app-ui-craft スキルを使って、この管理画面のUIを改善して。
 改修前後のスクリーンショットを ui_vision_audit.py でチェックして報告して。
 ```
 
-※LPやポートフォリオなどのマーケティングサイトではなく、**Webアプリ・管理画面・業務ツール・デスクトップアプリ・モバイルアプリ**向けです。
+---
 
-### B. 視覚診断スクリプトだけ単体で試す
-手元のUIスクリーンショットを1枚渡すだけで、診断シート（PNG）と判定JSONが出ます。
+### 方法 2：GitHubのURLを伝えて頼むだけでOK
+
+`skills` フォルダへの手動配置を省きたい場合は、チャットにリポジトリURLを貼ってそのまま指示するだけでも使えます。
+
+```text
+https://github.com/aryakune/app-ui-craft
+このスキルに従ってUIを作成して。
+```
+
+---
+
+### 視覚診断スクリプトの依存パッケージ（2つだけ）
+
+```bash
+pip install -r app-ui-craft/requirements.txt
+```
+
+必要なのは `numpy` と `Pillow` のみです。
+
+---
+
+## 視覚診断スクリプトを単体で試す
+
+手元のUIスクリーンショットを1枚渡すだけで、診断シート（PNG）と判定JSONを出力します。
 
 ```bash
 python scripts/ui_vision_audit.py path/to/screenshot.png \
@@ -99,18 +122,18 @@ python scripts/ui_vision_audit.py after.png \
 - `studio-dark`：ダークテーマの制作ツール・IDE
 - `civic-form`：フォーム・申請・入力ミス防止重視の画面
 
+※LPやポートフォリオなどのマーケティングページではなく、**Webアプリ・管理画面・業務ツール・デスクトップアプリ・モバイルアプリ**向けです。
+
 ---
 
 ## 検証・較正について
 
-- 公開名作UI 21画面（代表22判定・メディア領域はマスク後）で `v2.0.0` の誤FAIL 5件を定義修正し、`v2.1.0` で **PASS 17・WARN 5・FAIL 0** に較正（Python 3.10 / 3.12 両環境で自動テスト122件合格）。
-- 英語ロケールのAndroid AVD環境で発生していた簡体字混入も、日本語書体の同梱・全経路適用で修正を確認しています。
+- GitHub・Tailwind・Linear・Stripe・MDN・GOV.UK・デジタル庁デザインシステムなど **公開名作UI 21画面（代表22判定・メディア領域マスク後）** で検証し、`v2.0.0` で起きていた誤FAIL 5件を解消、`v2.1.0` で **PASS 17・WARN 5・FAIL 0** に較正しました（Python 3.10 / 3.12 両環境で自動テスト122件合格）。
+- 英語ロケールのAndroid AVD環境で起きていた中華フォント（簡体字）混入も、日本語書体の同梱・全経路適用で解消を確認しています。
 
 ![名作UI 21画面較正サマリー](docs/images/03_calibration_v20_to_v21.png)
 
-![英語ロケール環境での字形比較](docs/images/04_cjk_glyph_comparison.png)
-
-> ※`ui_vision_audit.py` は「デザインの美しさ」を自動採点するツールではなく、**見づらさの地雷（罫線過多・枠入れ子・ピル密集・文字コントラスト不足など）を機械的に見つける補助ゲート**として設計しています。
+> ※`ui_vision_audit.py` は「デザインの美しさ」を採点するツールではなく、**見づらさの原因（色のゴチャつき・過剰な枠や入れ子・薄い文字コントラストなど）をプログラムで機械的に見つける補助ゲート**として設計しています。
 
 ---
 
